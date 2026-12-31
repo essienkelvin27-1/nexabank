@@ -1,3 +1,4 @@
+
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -84,29 +85,28 @@ async function AccountDetailsContent({
     .eq("user_id", user.id)
     .maybeSingle();
 
-  if (error) {
-    return (
-      <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-red-700">
-        We could not load this account. Please try again.
-      </div>
-    );
+  if (error || !account) {
+    notFound();
   }
 
-  if (!account) notFound();
+  // Explicitly establish a non-null account reference for TypeScript.
+  const accountDetails = account!;
 
-  const info = currencyInfo[account.currency] ?? {
-    name: account.currency,
-    symbol: account.currency,
+  const info = currencyInfo[accountDetails.currency] ?? {
+    name: accountDetails.currency,
+    symbol: accountDetails.currency,
     region: "Not specified",
   };
 
   const isApproved =
-    account.status === "approved" || account.status === "active";
-  const isPending = account.status === "pending";
-  const isRejected = account.status === "rejected";
+    accountDetails.status === "approved" ||
+    accountDetails.status === "active";
+
+  const isPending = accountDetails.status === "pending";
+  const isRejected = accountDetails.status === "rejected";
 
   const hasBankingDetails = Boolean(
-    account.bank_name && account.account_number
+    accountDetails.bank_name && accountDetails.account_number
   );
 
   const isProvisioned = isApproved && hasBankingDetails;
@@ -121,7 +121,7 @@ async function AccountDetailsContent({
       .from("internal_wallets")
       .select("balance_minor")
       .eq("user_id", user.id)
-      .eq("currency", account.currency)
+      .eq("currency", accountDetails.currency)
       .maybeSingle();
 
     if (balanceError) {
@@ -138,7 +138,7 @@ async function AccountDetailsContent({
           "id, reference, transaction_type, description, amount_minor, currency, status, created_at, metadata"
         )
         .eq("user_id", user.id)
-        .eq("currency", account.currency)
+        .eq("currency", accountDetails.currency)
         .order("created_at", { ascending: false })
         .limit(100);
 
@@ -152,7 +152,7 @@ async function AccountDetailsContent({
   function formatMoney(amountMinor: number) {
     return new Intl.NumberFormat("en", {
       style: "currency",
-      currency: account.currency,
+      currency: accountDetails.currency,
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     }).format(amountMinor / 100);
@@ -165,14 +165,13 @@ async function AccountDetailsContent({
     });
   }
 
-  const statusStyle =
-    isApproved
-      ? "bg-green-100 text-green-700"
-      : isPending
-        ? "bg-amber-100 text-amber-700"
-        : isRejected
-          ? "bg-red-100 text-red-700"
-          : "bg-slate-100 text-slate-600";
+  const statusStyle = isApproved
+    ? "bg-green-100 text-green-700"
+    : isPending
+      ? "bg-amber-100 text-amber-700"
+      : isRejected
+        ? "bg-red-100 text-red-700"
+        : "bg-slate-100 text-slate-600";
 
   return (
     <div className="space-y-7 pb-10">
@@ -190,19 +189,19 @@ async function AccountDetailsContent({
           </p>
 
           <h1 className="mt-2 text-3xl font-extrabold text-slate-900">
-            {account.account_name}
+            {accountDetails.account_name}
           </h1>
 
           <p className="mt-2 text-sm text-slate-500">
-            {info.name} · {account.currency}
+            {info.name} · {accountDetails.currency}
           </p>
         </div>
 
         <span
           className={`rounded-full px-4 py-2 text-xs font-bold ${statusStyle}`}
         >
-          {account.status.charAt(0).toUpperCase() +
-            account.status.slice(1)}
+          {accountDetails.status.charAt(0).toUpperCase() +
+            accountDetails.status.slice(1)}
         </span>
       </div>
 
@@ -217,7 +216,7 @@ async function AccountDetailsContent({
                 NEXABANK ACCOUNT
               </p>
               <p className="mt-2 text-sm text-slate-300">
-                {account.currency} account overview
+                {accountDetails.currency} account overview
               </p>
             </div>
 
@@ -253,12 +252,12 @@ async function AccountDetailsContent({
               </p>
 
               <p className="mt-2 text-lg font-bold tracking-wider text-white">
-                {account.account_number || "Not assigned"}
+                {accountDetails.account_number || "Not assigned"}
               </p>
 
-              {account.bank_name && (
+              {accountDetails.bank_name && (
                 <p className="mt-1 text-xs text-slate-300">
-                  {account.bank_name}
+                  {accountDetails.bank_name}
                 </p>
               )}
             </div>
@@ -268,7 +267,7 @@ async function AccountDetailsContent({
                 CURRENCY
               </p>
               <p className="mt-2 text-sm font-bold text-white">
-                {account.currency}
+                {accountDetails.currency}
               </p>
             </div>
           </div>
@@ -281,7 +280,7 @@ async function AccountDetailsContent({
             Account and balance provisioned
           </h3>
           <p className="mt-2 text-sm leading-6 text-green-800">
-            Your {account.currency} account is approved and its
+            Your {accountDetails.currency} account is approved and its
             independent internal balance is available.
           </p>
         </section>
@@ -334,7 +333,7 @@ async function AccountDetailsContent({
               ACCOUNT NAME
             </p>
             <p className="mt-2 text-sm font-bold text-slate-800">
-              {account.account_name}
+              {accountDetails.account_name}
             </p>
           </div>
 
@@ -343,7 +342,7 @@ async function AccountDetailsContent({
               ACCOUNT CURRENCY
             </p>
             <p className="mt-2 text-sm font-bold text-slate-800">
-              {info.name} ({account.currency})
+              {info.name} ({accountDetails.currency})
             </p>
           </div>
 
@@ -352,7 +351,7 @@ async function AccountDetailsContent({
               ACCOUNT STATUS
             </p>
             <p className="mt-2 text-sm font-bold capitalize text-slate-800">
-              {account.status}
+              {accountDetails.status}
             </p>
           </div>
 
@@ -361,7 +360,7 @@ async function AccountDetailsContent({
               BANK NAME
             </p>
             <p className="mt-2 text-sm font-bold text-slate-800">
-              {account.bank_name || "Not provisioned"}
+              {accountDetails.bank_name || "Not provisioned"}
             </p>
           </div>
 
@@ -370,7 +369,7 @@ async function AccountDetailsContent({
               ACCOUNT NUMBER
             </p>
             <p className="mt-2 text-sm font-bold tracking-wider text-slate-800">
-              {account.account_number || "Not assigned"}
+              {accountDetails.account_number || "Not assigned"}
             </p>
           </div>
 
@@ -389,7 +388,7 @@ async function AccountDetailsContent({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-lg font-extrabold text-slate-900">
-              {account.currency} transaction history
+              {accountDetails.currency} transaction history
             </h2>
             <p className="mt-1 text-sm text-slate-500">
               Activity belonging to this currency balance.
@@ -419,7 +418,7 @@ async function AccountDetailsContent({
                 No transactions yet
               </h3>
               <p className="mt-2 text-sm text-slate-500">
-                Your {account.currency} wallet activity will appear here.
+                Your {accountDetails.currency} wallet activity will appear here.
               </p>
             </div>
           ) : (
@@ -482,8 +481,6 @@ async function AccountDetailsContent({
       </section>
 
       <section className="rounded-2xl border border-amber-200 bg-amber-50 p-5">
-        
-        
       </section>
     </div>
   );
